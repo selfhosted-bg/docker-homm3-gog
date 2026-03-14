@@ -1,0 +1,69 @@
+#!/usr/bin/expect
+
+set timeout 60
+# Strip any surrounding quotes from arguments
+set USER [string trim [lindex $argv 0] "\""]
+set PASS [string trim [lindex $argv 1] "\""]
+set lgogdownloader_cmd "lgogdownloader"
+set lgogdownloader_arg {"--login"}
+set max_retries 3
+set retry_count 0
+
+proc run_gogdownloader {} {
+    global lgogdownloader_cmd lgogdownloader_arg
+    global USER PASS
+    spawn $lgogdownloader_cmd {*}$lgogdownloader_arg
+
+    expect "Email: "
+    send -- "$USER\r"
+
+    expect {
+         "HTTP: Login failed" {
+            send_user "Login failed\n"
+            return 1 ;
+        }
+        "Couldn't resolve host name" {
+            send_user "Login failed\n"
+            return 1 ;
+        }
+        timeout {
+            send_user "Timeout waiting for password prompt\n"
+            return 1 ;
+        }
+        "Password: " {
+            sleep 1
+            send -- $PASS\r
+        }
+    }
+    expect {
+        "HTTP: Login successful" {
+            return 0 ;
+        }
+        "Email and/or password empty" {
+            send_user "Password appears to be empty or not sent correctly\n"
+            return 1 ;
+        }
+        timeout {
+            send_user "Timeout waiting for login response\n"
+            return 1 ;
+        }
+    }
+    return 1 ;
+}
+
+# Loop until success or maximum retries are reached
+while {$retry_count < $max_retries} {
+    set result [run_gogdownloader]
+
+    if {$result == 0} {
+        # Success, exit the loop
+        break
+    } else {
+        # Timeout, increment retry count
+        incr retry_count
+        send_user "Retrying...\n"
+    }
+}
+
+# Close the spawned process
+close
