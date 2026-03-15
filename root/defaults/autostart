@@ -1,12 +1,12 @@
 # store save games to persistant storage
-if [[ ! -d "${HOME}/HoMM 3 Complete/Games" ]]; then
-  mkdir -p "${HOME}/HoMM 3 Complete/Games"
+if [ ! -d "/config/HoMM 3 Complete/Games" ]; then
+  mkdir -p "/config/HoMM 3 Complete/Games"
 fi
 
-if [[ -d "/opt/games/HoMM 3 Complete/Games" ]]; then
-  mv "/opt/games/HoMM 3 Complete/Games/*" "${HOME}/HoMM 3 Complete/Games"
-  rm -rf "/opt/games/HoMM 3 Complete/Games"
-  ln -s "${HOME}/HoMM 3 Complete/Games" "/opt/games/HoMM 3 Complete/Games"
+if [ -d "${HOME}/HoMM 3 Complete/Games" ]; then
+  mv "${HOME}/HoMM 3 Complete/Games/*" "/config/HoMM 3 Complete/Games"
+  rm -rf "${HOME}/HoMM 3 Complete/Games"
+  ln -s "/config/HoMM 3 Complete/Games" "${HOME}/HoMM 3 Complete/Games"
 fi
 
 # set background
