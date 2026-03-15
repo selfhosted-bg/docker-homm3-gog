@@ -142,12 +142,8 @@ cat << EOF > ${HOME}/HoMM\ 3\ Complete/_HD3_Data/Settings/hota.ini
 EOF
 
 # remove HotA HD executable as it needs regenration, couln't find a way to generate it autmatically
-rm ${HOME}/HoMM\ 3\ Complete/h3hota\ HD.exe
-
-# Move some links created during installation to real home
-#cp -r ${HOME}/.local /home/kasm-default-profile/ && rm -rf ${HOME}/.local
-#cp -r ${HOME}/.config /home/kasm-default-profile/ && rm -rf ${HOME}/.config
-# install -m 755 /home/kasm-default-profile/.local/share/applications/wine/Programs/HoMM3\ HD/HoMM3\ HD.desktop /home/kasm-default-profile/Desktop/HoMM3_HD.desktop
+# rm ${HOME}/HoMM\ 3\ Complete/h3hota\ HD.exe
+#install -m 755 ${HOME}/.local/share/applications/wine/Programs/HoMM3\ HD/HoMM3\ HD.desktop ${HOME}/Desktop/HoMM3_HD.desktop
 
 # Saved games direcotry will be copied to persistent volume or home before custom_startup.sh exits ... for now
 mkdir -p ${HOME}/HoMM\ 3\ Complete/Games
@@ -165,13 +161,8 @@ if [ ! -f /tmp/msg-sent-tag ] ; then
     touch /tmp/msg-sent-tag
 fi
 notify-send -t 10000 'Loading Heroes 3 HD Launcher ...'
-if [ -f /opt/VirtualGL/bin/vglrun ] && [ ! -z "\${KASM_EGL_CARD}" ] && [ ! -z "\${KASM_RENDERD}" ] && [ -O "\${KASM_RENDERD}" ] && [ -O "\${KASM_EGL_CARD}" ] ; then
-    echo "Starting Heroes 3 with GPU Acceleration on EGL device \${KASM_EGL_CARD}"
-    vglrun -d "\${KASM_EGL_CARD}" wine HD_Launcher.exe "\$@"
-else
-    echo "Starting Heroes 3"
-    wine HD_Launcher.exe "\$@"
-fi
+echo "Starting Heroes 3"
+wine HD_Launcher.exe "\$@"
 notify-send -t 5000 'Launcher will reload, standby!'
 wineserver --wait
 EOL
