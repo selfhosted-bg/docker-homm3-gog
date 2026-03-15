@@ -25,7 +25,7 @@ RUN bash $INST_SCRIPTS/wine/install_wine.sh  && rm -rf $INST_SCRIPTS/wine/
 RUN git clone https://github.com/kuhaleyka/docker-wine.git && \
     bash docker-wine/download_gecko_and_mono.sh "$(wine --version | sed -E 's/^wine-//')" && \
     rm -rf docker-wine
-RUN apt install -y xvfb wget
+RUN apt-get install -y --no-install-recommends xvfb wget zenity feh
 
 ### Install lgogdownloader
 ARG USE_GOGDOWNLOADER="true"
@@ -70,10 +70,17 @@ USER 1000
 COPY ./src/ubuntu/install/homm3/patch_homm3.sh $HOME/patch_homm3.sh
 RUN bash $HOME/patch_homm3.sh && rm -rf $HOME/patch_homm3.sh
 
+# Move buildtime dockremap Windows user data to runtime abc
+RUN mv $HOME/.wine/drive_c/users/dockremap $HOME/.wine/drive_c/users/abc
+
 USER root
 
 # Move the launcher to /usr/bin
 RUN mv $HOME/heroes3hd_launcher /usr/bin/ && chmod +x /usr/bin/heroes3hd_launcher
+
+# Set HoMM3 background
+RUN mkdir -p /usr/share/backgrounds
+COPY img/bg_heroes3.png /usr/share/backgrounds/bg_default.png
 
 # Copy local config files (autostart, menu.xml, etc.)
 COPY /root /
