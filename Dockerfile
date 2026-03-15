@@ -85,6 +85,15 @@ COPY img/bg_heroes3.png /usr/share/backgrounds/bg_default.png
 # Copy local config files (autostart, menu.xml, etc.)
 COPY /root /
 
+RUN echo "**** cleanup ****" && \
+  apt-get autoclean && \
+  rm -rf \
+    /opt/games/.cache \
+    /opt/games/.launchpadlib \
+    /var/lib/apt/lists/* \
+    /var/tmp/* \
+    /tmp/*
+
 # ports and volumes
 EXPOSE 3000 3001 8082
 VOLUME /config
