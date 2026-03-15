@@ -156,10 +156,6 @@ export WINEPREFIX=/opt/games/.wine
 # there seems to be some race condition when starting for the first time
 # trying to display text message first to avoid that
 wineserver -k
-if [ ! -f /tmp/msg-sent-tag ] ; then
-    zenity --info --ellipsize --text="After launcher starts. Please choice game type and clock on 'Create HD.exe', then Play button."
-    touch /tmp/msg-sent-tag
-fi
 notify-send -t 10000 'Loading Heroes 3 HD Launcher ...'
 echo "Starting Heroes 3"
 wine HD_Launcher.exe "\$@"
