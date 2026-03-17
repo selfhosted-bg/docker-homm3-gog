@@ -1,14 +1,32 @@
-# store save games to persistant storage
-if [ ! -d "/config/HoMM 3 Complete/Games" ]; then
-  mkdir -p "/config/HoMM 3 Complete/Games"
-fi
+#!/usr/bin/env bash
 
-if [ -d "${HOME}/HoMM 3 Complete/Games" ]; then
-  mv "${HOME}/HoMM 3 Complete/Games/*" "/config/HoMM 3 Complete/Games"
-  rm -rf "${HOME}/HoMM 3 Complete/Games"
-  ln -s "/config/HoMM 3 Complete/Games" "${HOME}/HoMM 3 Complete/Games"
-fi
-
-# set background
+# Set background
 feh --bg-fill /usr/share/backgrounds/bg_default.png
-/usr/bin/heroes3hd_launcher ${SEALSKIN_FILE:+"$SEALSKIN_FILE"} ${SEALSKIN_URL:+"$SEALSKIN_URL"}
+
+# Check if installation is complete
+if [ ! -f "/config/.homm3/.patches_applied" ]; then
+    /opt/startup/install_homm3_runtime.sh
+
+    if [ $? -ne 0 ]; then
+        # Installation failed - show error and exit
+        zenity --error \
+            --title="Installation Failed" \
+            --text="HoMM3 installation encountered an error.\n\nCheck /config/.homm3/.installation.log for details.\n\nContainer will exit. Please review logs and restart." \
+            --width=400 2>/dev/null
+        exit 1
+    fi
+fi
+
+# Ensure saves directory exists in persistent storage
+mkdir -p "/config/HoMM 3 Complete/Games"
+
+# Launch game
+export WINEPREFIX=/config/.wine
+export HOME=/config
+cd "/config/HoMM 3 Complete"
+wineserver -k
+notify-send -t 10000 'Loading Heroes 3 HD Launcher...'
+echo "Starting Heroes 3"
+wine HD_Launcher.exe
+notify-send -t 5000 'Launcher will reload, standby!'
+wineserver --wait

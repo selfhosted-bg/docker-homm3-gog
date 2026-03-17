@@ -1,0 +1,106 @@
+#!/usr/bin/expect
+
+set timeout 120
+set auth_url_file [lindex $argv 0]
+set redirect_url_file [lindex $argv 1]
+set log_file [lindex $argv 2]
+
+# Function to get current timestamp
+proc timestamp {} {
+    return [exec date "+\[%a %b %d %I:%M:%S %p %Z %Y\]"]
+}
+
+# Open log file
+set logfd [open $log_file a]
+puts $logfd "[timestamp] Starting expect-based GOG browser login"
+
+# Start lgogdownloader
+spawn lgogdownloader --browser-login
+
+# Wait for the "Login using browser" message
+expect {
+    "Login using browser at the following url" {
+        puts $logfd "\[[timestamp]\] Got browser login prompt"
+    }
+    timeout {
+        puts $logfd "\[[timestamp]\] ERROR: Timeout waiting for browser login prompt"
+        close $logfd
+        exit 1
+    }
+}
+
+# Capture the auth URL (next line after the message)
+expect {
+    -re "(https://auth\\.gog\\.com/auth\[^\r\n]+)" {
+        set auth_url $expect_out(1,string)
+        puts $logfd "\[[timestamp]\] Captured auth URL: $auth_url"
+
+        # Write URL to file for bash script to read
+        set urlfd [open $auth_url_file w]
+        puts $urlfd $auth_url
+        close $urlfd
+    }
+    timeout {
+        puts $logfd "\[[timestamp]\] ERROR: Timeout waiting for auth URL"
+        close $logfd
+        exit 1
+    }
+}
+
+# Wait for the "URL:" prompt
+expect {
+    "URL:" {
+        puts $logfd "\[[timestamp]\] Got URL prompt, waiting for redirect URL from user..."
+    }
+    timeout {
+        puts $logfd "\[[timestamp]\] ERROR: Timeout waiting for URL prompt"
+        close $logfd
+        exit 1
+    }
+}
+
+# Wait for the redirect URL file to be created by bash script (max 5 minutes)
+set waited 0
+set max_wait 300
+while {![file exists $redirect_url_file] && $waited < $max_wait} {
+    sleep 1
+    incr waited
+}
+
+if {![file exists $redirect_url_file]} {
+    puts $logfd "\[[timestamp]\] ERROR: Timeout waiting for redirect URL from user"
+    close $logfd
+    exit 1
+}
+
+# Read the redirect URL from file
+set urlfd [open $redirect_url_file r]
+set redirect_url [read $urlfd]
+close $urlfd
+set redirect_url [string trim $redirect_url]
+
+puts $logfd "\[[timestamp]\] Sending redirect URL to lgogdownloader"
+
+# Send the redirect URL
+send -- "$redirect_url\r"
+
+# Wait for login completion
+expect {
+    "HTTP: Login successful" {
+        puts $logfd "\[[timestamp]\] GOG login successful!"
+        close $logfd
+        exit 0
+    }
+    "failed" {
+        puts $logfd "\[[timestamp]\] ERROR: Login failed"
+        close $logfd
+        exit 1
+    }
+    timeout {
+        puts $logfd "\[[timestamp]\] ERROR: Timeout waiting for login completion"
+        close $logfd
+        exit 1
+    }
+}
+
+close $logfd
