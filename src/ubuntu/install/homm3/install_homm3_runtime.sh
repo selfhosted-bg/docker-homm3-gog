@@ -89,46 +89,10 @@ echo "[$(date)] Installation method selected: $INSTALL_METHOD"
 install_from_gog() {
     echo "[$(date)] Starting GOG installation"
 
-    # Try credential-based login first (faster), fall back to browser if needed
-    CREDENTIALS=$(zenity --forms \
-        --title="GOG Login" \
-        --text="Enter your GOG.com credentials:\n\n(Or click Cancel to use browser login instead)" \
-        --add-entry="Email" \
-        --add-password="Password" \
-        --separator="|" \
-        --width=450 2>/dev/null)
-
-    LOGIN_SUCCESS=false
-
-    if [ -n "$CREDENTIALS" ]; then
-        GOG_EMAIL=$(echo "$CREDENTIALS" | cut -d'|' -f1)
-        GOG_PASSWORD=$(echo "$CREDENTIALS" | cut -d'|' -f2)
-
-        if [ -n "$GOG_EMAIL" ] && [ -n "$GOG_PASSWORD" ]; then
-            echo "[$(date)] Attempting credential-based login..." >> "$LOGFILE"
-
-            # Try expect-based login
-            if expect /opt/startup/login_gog_com.exp "$GOG_EMAIL" "$GOG_PASSWORD" >> "$LOGFILE" 2>&1; then
-                echo "[$(date)] Credential login successful!" >> "$LOGFILE"
-                LOGIN_SUCCESS=true
-            else
-                echo "[$(date)] Credential login failed (may require 2FA or browser login)" >> "$LOGFILE"
-                zenity --info \
-                    --title="Login Method Changed" \
-                    --text="Username/password login failed.\n\nThis may be due to:\n• Two-factor authentication enabled\n• New GOG security requirements\n\nSwitching to browser-based login..." \
-                    --timeout=5 \
-                    --width=450 2>/dev/null
-            fi
-        fi
-    fi
-
-    # If credential login didn't work, try browser login
-    if [ "$LOGIN_SUCCESS" = false ]; then
-        echo "[$(date)] Using browser-based login" >> "$LOGFILE"
-        if ! /opt/startup/login_gog_browser.sh; then
-            echo "[$(date)] ERROR: GOG login failed" >> "$LOGFILE"
-            exit 1
-        fi
+    # Use browser-based login
+    if ! /opt/startup/login_gog_browser.sh; then
+        echo "[$(date)] ERROR: GOG login failed"
+        exit 1
     fi
 
     # Show progress dialog for download
